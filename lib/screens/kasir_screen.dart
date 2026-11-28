@@ -5,6 +5,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../models/item_model.dart';
 import '../models/cart_item_model.dart';
+import '../models/transaction_model.dart';
 import '../services/storage_service.dart';
 import '../services/audio_service.dart';
 
@@ -67,16 +68,26 @@ class _KasirScreenState extends State<KasirScreen> with SingleTickerProviderStat
 
     _loadCatalog();
     StorageService().activeTokoNotifier.addListener(_onTokoChanged);
+    StorageService().dataRevisionNotifier.addListener(_syncCatalogFromCache);
   }
 
   @override
   void dispose() {
     StorageService().activeTokoNotifier.removeListener(_onTokoChanged);
+    StorageService().dataRevisionNotifier.removeListener(_syncCatalogFromCache);
     _cameraController.dispose();
     _laserAnimController.dispose();
     _barcodeInputController.dispose();
     _barcodeFocusNode.dispose();
     super.dispose();
+  }
+
+  void _syncCatalogFromCache() {
+    if (mounted) {
+      setState(() {
+        _catalogItems = StorageService().getItems();
+      });
+    }
   }
 
   void _onTokoChanged() {
@@ -258,25 +269,41 @@ class _KasirScreenState extends State<KasirScreen> with SingleTickerProviderStat
     );
 
     if (confirmed == true) {
-      // Potong stok inventaris melalui StorageService
+      final activeToko = StorageService().activeTokoId;
+      final soldItems = _cartItems
+          .map((cartItem) => TransactionItemModel.fromCartItem(cartItem))
+          .toList();
+      final totalBayar = _totalCartPrice;
+      final totalItem = _totalCartItemsCount;
+
+      // 1. Potong stok inventaris melalui StorageService
       for (final cartItem in _cartItems) {
         await StorageService().adjustStockDelta(
           cartItem.item.id,
           -cartItem.qty,
           customAction: 'Kasir Checkout',
+          tokoId: activeToko,
         );
       }
 
+      // 2. Simpan riwayat transaksi permanen untuk laporan Dashboard Multi-Cabang
+      final transaction = TransactionModel(
+        id: 'TRX-${DateTime.now().millisecondsSinceEpoch}',
+        tokoId: activeToko,
+        tanggal: DateTime.now(),
+        items: soldItems,
+        totalHarga: totalBayar,
+      );
+      await StorageService().addTransaction(transaction);
+
       await AudioService().playSuccess();
 
-      final totalBayar = _totalCartPrice;
-      final totalItem = _totalCartItemsCount;
-
       setState(() {
+        _catalogItems = StorageService().getItems();
         _cartItems.clear();
         _lastScannedItem = null;
         _scanStatusText = 'Transaksi Berhasil!';
-        _scanStatusMeta = 'Stok otomatis terpotong di database lokal warung.';
+        _scanStatusMeta = 'Transaksi tersimpan & stok terpotong [$activeToko].';
         _isLastScanSuccess = true;
       });
 

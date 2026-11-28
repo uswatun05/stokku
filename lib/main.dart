@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import 'screens/login_screen.dart';
+import 'screens/dashboard_screen.dart';
 import 'screens/kasir_screen.dart';
 import 'screens/stok_screen.dart';
 import 'screens/kulakan_screen.dart';
@@ -58,6 +59,8 @@ class StokKuApp extends StatelessWidget {
           backgroundColor: Color(0xFF0F172A),
           selectedItemColor: Color(0xFF10B981),
           unselectedItemColor: Color(0xFF64748B),
+          selectedLabelStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+          unselectedLabelStyle: TextStyle(fontSize: 10.5),
           type: BottomNavigationBarType.fixed,
           elevation: 12,
         ),
@@ -131,11 +134,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   bool get _isAdmin => _currentRole.toLowerCase() == 'admin';
 
   /// Menyusun daftar layar sesuai Role yang sedang login:
-  /// - Admin: Kasir, Stok, Kulakan, Log Audit (4 Layar)
-  /// - Karyawan: Kasir, Stok (2 Layar, Kulakan & Log disembunyikan)
+  /// - Admin: Dashboard, Kasir, Stok, Kulakan, Log Audit (5 Layar)
+  /// - Karyawan: Kasir, Stok (2 Layar, Dashboard/Kulakan/Log disembunyikan)
   List<Widget> _buildScreens() {
     if (_isAdmin) {
       return const [
+        DashboardScreen(),
         KasirScreen(),
         StokScreen(),
         KulakanScreen(),
@@ -150,11 +154,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   /// Menyusun tab BottomNavigationBar sesuai Role:
-  /// - Admin: 4 Tab (Kasir, Stok, Kulakan, Log)
+  /// - Admin: 5 Tab (Dashboard, Kasir, Stok, Kulakan, Log)
   /// - Karyawan: 2 Tab (Kasir, Stok)
   List<BottomNavigationBarItem> _buildNavItems() {
     if (_isAdmin) {
       return const [
+        BottomNavigationBarItem(
+          icon: Icon(LucideIcons.layoutDashboard),
+          label: 'Dashboard',
+        ),
         BottomNavigationBarItem(
           icon: Icon(LucideIcons.scanLine),
           label: 'Kasir',
@@ -169,7 +177,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ),
         BottomNavigationBarItem(
           icon: Icon(LucideIcons.fileText),
-          label: 'Log Audit',
+          label: 'Log',
         ),
       ];
     } else {
@@ -528,7 +536,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ),
 
       // Bottom Navigation Bar:
-      // - Admin: 4 Tab (Kasir, Stok, Kulakan, Log Audit)
+      // - Admin: 5 Tab (Dashboard, Kasir, Stok, Kulakan, Log)
       // - Karyawan: 2 Tab (Kasir, Stok)
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(

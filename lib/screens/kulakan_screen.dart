@@ -23,11 +23,13 @@ class _KulakanScreenState extends State<KulakanScreen> {
     super.initState();
     _loadData();
     StorageService().activeTokoNotifier.addListener(_onTokoChanged);
+    StorageService().dataRevisionNotifier.addListener(_syncFromCache);
   }
 
   @override
   void dispose() {
     StorageService().activeTokoNotifier.removeListener(_onTokoChanged);
+    StorageService().dataRevisionNotifier.removeListener(_syncFromCache);
     _qtyController.dispose();
     super.dispose();
   }
@@ -36,6 +38,22 @@ class _KulakanScreenState extends State<KulakanScreen> {
     if (mounted) {
       _loadData();
     }
+  }
+
+  void _syncFromCache() {
+    if (!mounted) return;
+    final items = StorageService().getItems();
+    setState(() {
+      _allItems = items;
+      if (_selectedItem != null && _allItems.isNotEmpty) {
+        _selectedItem = _allItems.firstWhere(
+          (i) => i.id == _selectedItem!.id,
+          orElse: () => _allItems.first,
+        );
+      } else if (_allItems.isEmpty) {
+        _selectedItem = null;
+      }
+    });
   }
 
   Future<void> _loadData() async {

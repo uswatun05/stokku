@@ -52,11 +52,13 @@ class _StokScreenState extends State<StokScreen> {
     super.initState();
     _loadData();
     StorageService().activeTokoNotifier.addListener(_onTokoChanged);
+    StorageService().dataRevisionNotifier.addListener(_syncFromCache);
   }
 
   @override
   void dispose() {
     StorageService().activeTokoNotifier.removeListener(_onTokoChanged);
+    StorageService().dataRevisionNotifier.removeListener(_syncFromCache);
     _searchController.dispose();
     super.dispose();
   }
@@ -64,6 +66,14 @@ class _StokScreenState extends State<StokScreen> {
   void _onTokoChanged() {
     if (mounted) {
       _loadData();
+    }
+  }
+
+  void _syncFromCache() {
+    if (mounted) {
+      setState(() {
+        _allItems = StorageService().getItems();
+      });
     }
   }
 

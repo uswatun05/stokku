@@ -24,6 +24,22 @@ class _LogScreenState extends State<LogScreen> {
   void initState() {
     super.initState();
     _loadLogs();
+    StorageService().dataRevisionNotifier.addListener(_syncLogsFromCache);
+  }
+
+  @override
+  void dispose() {
+    StorageService().dataRevisionNotifier.removeListener(_syncLogsFromCache);
+    super.dispose();
+  }
+
+  void _syncLogsFromCache() {
+    if (!mounted) return;
+    final cached = List<ActivityLogModel>.from(StorageService().logs)
+      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    setState(() {
+      _logs = cached;
+    });
   }
 
   Future<void> _loadLogs() async {
