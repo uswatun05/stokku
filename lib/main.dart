@@ -196,6 +196,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   /// BottomSheet untuk Admin mengganti cabang operasional secara langsung
   void _showSwitchBranchSheet() {
+    if (!_isAdmin) return;
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF0F172A),
@@ -477,6 +478,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                                     if (_isAdmin) ...[
                                       const SizedBox(width: 3),
                                       const Icon(LucideIcons.chevronDown, color: Color(0xFF38BDF8), size: 12),
+                                    ] else ...[
+                                      const SizedBox(width: 4),
+                                      const Icon(LucideIcons.lock, color: Color(0xFF64748B), size: 10),
                                     ],
                                   ],
                                 ),

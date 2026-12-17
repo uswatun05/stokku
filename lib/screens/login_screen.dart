@@ -13,6 +13,12 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  static const Map<String, String> _karyawanOutletCredentials = {
+    'karyawan': 'Toko Pusat',
+    'karyawan1': 'Cabang 1',
+    'karyawan2': 'Cabang 2',
+  };
+
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _isPasswordVisible = false;
@@ -53,26 +59,27 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _isLoading = false);
       if (!mounted) return;
       _showBranchSelectionDialog();
-    } else if (userLower == 'karyawan' && password == 'karyawan123') {
-      // 2. Role: KARYAWAN -> Otomatis set activeTokoId ke "Toko Pusat", langsung ke layar utama
+    } else if (_karyawanOutletCredentials.containsKey(userLower) && password == 'karyawan123') {
+      // 2. Role: KARYAWAN per cabang -> Otomatis set activeTokoId sesuai akun cabang
+      final assignedToko = _karyawanOutletCredentials[userLower]!;
       await AudioService().playSuccess();
-      await StorageService().setActiveToko('Toko Pusat');
+      await StorageService().setActiveToko(assignedToko);
       if (!mounted) return;
 
-      _showSuccessSnackBar('Login berhasil! Cabang aktif: Toko Pusat.');
+      _showSuccessSnackBar('Login berhasil! Cabang aktif: $assignedToko.');
       await Future.delayed(const Duration(milliseconds: 350));
       if (!mounted) return;
 
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => const MainNavigationScreen(
+          builder: (context) => MainNavigationScreen(
             role: 'Karyawan',
-            tokoId: 'Toko Pusat',
+            tokoId: assignedToko,
             initialIndex: 0,
           ),
-          settings: const RouteSettings(
-            arguments: {'role': 'Karyawan', 'tokoId': 'Toko Pusat'},
+          settings: RouteSettings(
+            arguments: {'role': 'Karyawan', 'tokoId': assignedToko},
           ),
         ),
       );
@@ -462,7 +469,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: const TextStyle(color: Colors.white, fontSize: 13),
                           decoration: const InputDecoration(
                             prefixIcon: Icon(LucideIcons.user, color: Color(0xFF10B981), size: 18),
-                            hintText: 'admin / karyawan',
+                            hintText: 'admin / karyawan / karyawan1 / karyawan2',
                             hintStyle: TextStyle(color: Color(0xFF64748B), fontSize: 12),
                             border: InputBorder.none,
                             contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -560,7 +567,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 24),
 
-                // 3. SHORTCUT AKUN DEMO CEPAT (ADMIN & KARYAWAN)
+                // 3. SHORTCUT AKUN DEMO CEPAT (ADMIN & KARYAWAN PER CABANG)
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
@@ -578,46 +585,46 @@ class _LoginScreenState extends State<LoginScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: InkWell(
+                            child: _buildQuickAccountCard(
+                              title: '👑 Admin (All Cabang)',
+                              credentials: 'admin / admin123',
+                              color: const Color(0xFF10B981),
+                              textColor: const Color(0xFF6EE7B7),
                               onTap: () => _fillCredentials('admin', 'admin123'),
-                              borderRadius: BorderRadius.circular(10),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF1E293B),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
-                                ),
-                                child: const Column(
-                                  children: [
-                                    Text('👑 Role: Admin', style: TextStyle(color: Color(0xFF6EE7B7), fontSize: 11, fontWeight: FontWeight.bold)),
-                                    SizedBox(height: 2),
-                                    Text('admin / admin123', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 9.5)),
-                                  ],
-                                ),
-                              ),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
                           Expanded(
-                            child: InkWell(
+                            child: _buildQuickAccountCard(
+                              title: '🏢 Karyawan Pusat',
+                              credentials: 'karyawan / karyawan123',
+                              color: const Color(0xFF38BDF8),
+                              textColor: const Color(0xFF7DD3FC),
                               onTap: () => _fillCredentials('karyawan', 'karyawan123'),
-                              borderRadius: BorderRadius.circular(10),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF1E293B),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.4)),
-                                ),
-                                child: const Column(
-                                  children: [
-                                    Text('👷 Role: Karyawan', style: TextStyle(color: Color(0xFF7DD3FC), fontSize: 11, fontWeight: FontWeight.bold)),
-                                    SizedBox(height: 2),
-                                    Text('karyawan / karyawan123', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 9.5)),
-                                  ],
-                                ),
-                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildQuickAccountCard(
+                              title: '🏪 Karyawan Cabang 1',
+                              credentials: 'karyawan1 / karyawan123',
+                              color: const Color(0xFF38BDF8),
+                              textColor: const Color(0xFF7DD3FC),
+                              onTap: () => _fillCredentials('karyawan1', 'karyawan123'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _buildQuickAccountCard(
+                              title: '🏪 Karyawan Cabang 2',
+                              credentials: 'karyawan2 / karyawan123',
+                              color: const Color(0xFFA855F7),
+                              textColor: const Color(0xFFD8B4FE),
+                              onTap: () => _fillCredentials('karyawan2', 'karyawan123'),
                             ),
                           ),
                         ],
@@ -636,6 +643,44 @@ class _LoginScreenState extends State<LoginScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickAccountCard({
+    required String title,
+    required String credentials,
+    required Color color,
+    required Color textColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1E293B),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.withValues(alpha: 0.4)),
+        ),
+        child: Column(
+          children: [
+            Text(
+              title,
+              style: TextStyle(color: textColor, fontSize: 10.5, fontWeight: FontWeight.bold),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              credentials,
+              style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 9.5),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
       ),
     );

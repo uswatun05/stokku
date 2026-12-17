@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smartstock_ai/models/item_model.dart';
 import 'package:smartstock_ai/models/transaction_model.dart';
 import 'package:smartstock_ai/screens/dashboard_screen.dart';
+import 'package:smartstock_ai/screens/login_screen.dart';
+import 'package:smartstock_ai/services/audio_service.dart';
 import 'package:smartstock_ai/services/storage_service.dart';
 
 void main() {
@@ -11,6 +13,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    await AudioService().setMuted(true);
     await StorageService().init(forceReload: true);
     await StorageService().setActiveToko('Toko Pusat');
   });
@@ -219,5 +222,118 @@ void main() {
     expect(find.text('Penjualan 7 Hari Terakhir'), findsOneWidget);
     expect(find.text('Produk Terlaris'), findsOneWidget);
     expect(find.text('Indomie Goreng Spesial 85g'), findsOneWidget);
+  });
+
+  test('Karyawan per cabang isolation & Admin Dashboard cross-branch sync test', () async {
+    final storage = StorageService();
+
+    // 1. Simulasi karyawan1 login -> Cabang 1
+    await storage.setActiveToko('Cabang 1');
+
+    // Pastikan barcode eksklusif Toko Pusat ('8999999052028' ada di Cabang 1, tapi 'CRH-8496' Cabai hanya di Toko Pusat)
+    expect(storage.getItemByBarcode('CRH-8496'), isNull);
+    expect(storage.getItemById('BRG-011'), isNull);
+
+    // Tambah barang baru oleh karyawan1 (otomatis ke Cabang 1)
+    const barangCabang1 = ItemModel(
+      id: 'BRG-CBG1-99',
+      tokoId: '', // harus terisi activeTokoId ('Cabang 1') secara otomatis
+      name: 'Gula Pasir Cabang 1',
+      type: 'barcode',
+      barcode: '111222333444',
+      category: 'Sembako',
+      stock: 20.0,
+      minStock: 5.0,
+      maxStock: 50.0,
+      unit: 'kg',
+      img: '🍚',
+      price: 16000.0,
+    );
+    expect(await storage.addItem(barangCabang1), true);
+
+    // Transaksi oleh karyawan1 (otomatis ke Cabang 1)
+    await storage.addTransaction(
+      TransactionModel(
+        id: 'TRX-CBG1-99',
+        tokoId: storage.activeTokoId,
+        tanggal: DateTime.now(),
+        items: const [
+          TransactionItemModel(
+            itemId: 'BRG-CBG1-99',
+            name: 'Gula Pasir Cabang 1',
+            unit: 'kg',
+            img: '🍚',
+            price: 16000.0,
+            qty: 2.0,
+          ),
+        ],
+        totalHarga: 32000.0,
+      ),
+    );
+
+    // 2. Simulasi karyawan2 login -> Cabang 2
+    await storage.setActiveToko('Cabang 2');
+    expect(storage.getItemById('BRG-CBG1-99'), isNull);
+    await storage.addTransaction(
+      TransactionModel(
+        id: 'TRX-CBG2-99',
+        tokoId: storage.activeTokoId,
+        tanggal: DateTime.now(),
+        items: const [
+          TransactionItemModel(
+            itemId: 'BRG-201',
+            name: 'Indomie Goreng Spesial 85g',
+            unit: 'pcs',
+            img: '🍜',
+            price: 3500.0,
+            qty: 3.0,
+          ),
+        ],
+        totalHarga: 10500.0,
+      ),
+    );
+
+    // 3. Simulasi Admin memilih Cabang 1 di Dashboard
+    await storage.setActiveToko('Cabang 1');
+    expect(storage.getItems().any((i) => i.id == 'BRG-CBG1-99'), true);
+    expect(storage.getTodayOmzet(), 32000.0);
+    expect(storage.getTopSellingProducts().first.name, 'Gula Pasir Cabang 1');
+
+    // 4. Simulasi Admin berpindah ke Cabang 2 di Dashboard
+    await storage.setActiveToko('Cabang 2');
+    expect(storage.getItems().any((i) => i.id == 'BRG-CBG1-99'), false);
+    expect(storage.getTodayOmzet(), 10500.0);
+    expect(storage.getTopSellingProducts().first.name, 'Indomie Goreng Spesial 85g');
+  });
+
+  testWidgets('LoginScreen displays all 4 branch accounts & opens Admin branch dialog', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: LoginScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('admin / admin123'), findsOneWidget);
+    expect(find.text('karyawan / karyawan123'), findsOneWidget);
+    expect(find.text('karyawan1 / karyawan123'), findsOneWidget);
+    expect(find.text('karyawan2 / karyawan123'), findsOneWidget);
+
+    // Ketuk chip Admin lalu ketuk Masuk ke Sistem
+    await tester.ensureVisible(find.text('admin / admin123'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('admin / admin123'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Masuk ke Sistem'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Masuk ke Sistem'));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+
+    // Memastikan dialog pilih cabang muncul
+    expect(find.text('Pilih Cabang Operasional'), findsOneWidget);
+    expect(find.text('Toko Pusat'), findsOneWidget);
+    expect(find.text('Cabang 1'), findsOneWidget);
+    expect(find.text('Cabang 2'), findsOneWidget);
   });
 }

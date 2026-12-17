@@ -18,7 +18,7 @@ class AudioService {
     _initPrecomputedSounds();
   }
 
-  final AudioPlayer _player = AudioPlayer();
+  AudioPlayer? _player;
   bool _isMuted = false;
 
   bool get isMuted => _isMuted;
@@ -34,8 +34,14 @@ class AudioService {
   // ==========================================
   Future<void> init() async {
     _isMuted = await StorageService().isAudioMuted();
-    // Konfigurasi audioplayer agar siap memainkan sound effect berulang tanpa delay
-    await _player.setReleaseMode(ReleaseMode.stop);
+    if (_isMuted) return;
+    try {
+      // Konfigurasi audioplayer agar siap memainkan sound effect berulang tanpa delay
+      _player ??= AudioPlayer();
+      await _player!.setReleaseMode(ReleaseMode.stop);
+    } catch (_) {
+      // Abaikan jika platform audio tidak tersedia (misal pada environment testing)
+    }
   }
 
   void _initPrecomputedSounds() {
@@ -97,8 +103,9 @@ class AudioService {
           break;
       }
 
-      await _player.stop();
-      await _player.play(BytesSource(targetBytes));
+      _player ??= AudioPlayer();
+      await _player!.stop();
+      await _player!.play(BytesSource(targetBytes));
     } catch (e) {
       // Tangani jika platform audio sedang sibuk
     }
@@ -188,7 +195,7 @@ class AudioService {
   }
 
   void dispose() {
-    _player.dispose();
+    _player?.dispose();
   }
 }
 

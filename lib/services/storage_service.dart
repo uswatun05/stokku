@@ -165,21 +165,17 @@ class StorageService {
     return _inventoryCache.where((i) => i.tokoId == target).toList();
   }
 
-  /// Mencari barang berdasarkan ID dengan memprioritaskan toko aktif
+  /// Mencari barang berdasarkan ID sesuai cabang aktif (atau tokoId tertentu)
   ItemModel? getItemById(String id, {String? tokoId}) {
     final target = tokoId ?? _activeTokoId;
     try {
       return _inventoryCache.firstWhere((i) => i.id == id && i.tokoId == target);
     } catch (_) {
-      try {
-        return _inventoryCache.firstWhere((i) => i.id == id);
-      } catch (_) {
-        return null;
-      }
+      return null;
     }
   }
 
-  /// Mencari barang berdasarkan Barcode dengan memprioritaskan toko aktif
+  /// Mencari barang berdasarkan Barcode sesuai cabang aktif (atau tokoId tertentu)
   ItemModel? getItemByBarcode(String barcode, {String? tokoId}) {
     final target = tokoId ?? _activeTokoId;
     final cleanBarcode = barcode.trim().toUpperCase();
@@ -188,13 +184,7 @@ class StorageService {
         (i) => i.barcode.trim().toUpperCase() == cleanBarcode && i.tokoId == target,
       );
     } catch (_) {
-      try {
-        return _inventoryCache.firstWhere(
-          (i) => i.barcode.trim().toUpperCase() == cleanBarcode,
-        );
-      } catch (_) {
-        return null;
-      }
+      return null;
     }
   }
 
