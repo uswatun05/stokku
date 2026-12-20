@@ -18,9 +18,9 @@ Vol. x No. x (2026) xx – xx | e-ISSN: 2580-0760
 
 ---
 
-# Aplikasi POS StokKu berbasis Flutter menggunakan Min-Max dan barcode otomatis
+# Evaluasi Fungsional dan Isolasi Multi-Cabang Aplikasi Kasir Berbasis Flutter (StokKu) Menggunakan Pengujian Black-Box
 
-[PERLU LENGKAPI: Nama Penulis 1]^1^, [PERLU LENGKAPI: Nama Penulis 2 (Dosen Pembimbing)]^2\*^
+[PERLU LENGKAPI: Uswatun Hasanah 1]^1^, [PERLU LENGKAPI: Nama Penulis 2 (Dosen Pembimbing)]^2\*^
 
 ^1^[PERLU LENGKAPI: Program Studi Teknik Informatika, Fakultas Teknik, Universitas Islam Madura, Pamekasan, Indonesia]
 ^2^[PERLU LENGKAPI: Program Studi Teknik Informatika, Fakultas Teknik, Universitas Islam Madura, Pamekasan, Indonesia]
